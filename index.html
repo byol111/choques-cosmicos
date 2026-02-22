@@ -1,0 +1,2421 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Entrelazados Cósmicos - Perfect Edition</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Exo+2:wght@300;600&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            background: #050508;
+            overflow: hidden;
+            font-family: 'Exo 2', sans-serif;
+            color: white;
+        }
+        
+        #gameCanvas {
+            display: block;
+            background: radial-gradient(ellipse at center, #1a1a2e 0%, #0a0a0f 50%, #000000 100%);
+        }
+        
+        .ui-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 20px;
+        }
+        
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+        }
+        
+        .score-container {
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            padding: 15px 25px;
+            box-shadow: 0 0 30px rgba(100, 200, 255, 0.2);
+        }
+        
+        .score-label {
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            color: #88ccff;
+            margin-bottom: 5px;
+        }
+        
+        .score-value {
+            font-family: 'Orbitron', monospace;
+            font-size: 32px;
+            font-weight: 900;
+            background: linear-gradient(135deg, #ff6b6b, #feca57);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 30px rgba(255, 107, 107, 0.5);
+        }
+        
+        .coins-display {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 10px;
+            font-size: 18px;
+            color: #feca57;
+        }
+        
+        .coin-icon {
+            width: 20px;
+            height: 20px;
+            background: #feca57;
+            border-radius: 50%;
+            box-shadow: 0 0 10px #feca57;
+        }
+        
+        .combo-display {
+            margin-top: 10px;
+            font-size: 14px;
+            color: #feca57;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        
+        .combo-display.active {
+            opacity: 1;
+            animation: pulse 0.5s ease-in-out;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+        
+        .energy-bar {
+            width: 200px;
+            height: 8px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 4px;
+            overflow: hidden;
+            margin-top: 10px;
+        }
+        
+        .energy-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #ff6b6b, #feca57, #48dbfb);
+            border-radius: 4px;
+            transition: width 0.3s ease;
+            box-shadow: 0 0 10px rgba(255, 255, 255, 0.5);
+        }
+        
+        .controls-hint {
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(10px);
+            border-radius: 10px;
+            padding: 15px;
+            font-size: 12px;
+            color: rgba(255, 255, 255, 0.7);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .key {
+            display: inline-block;
+            background: rgba(255, 255, 255, 0.2);
+            padding: 2px 8px;
+            border-radius: 4px;
+            margin: 0 2px;
+            font-weight: bold;
+            color: white;
+        }
+        
+        .menu-screen, .shop-screen, .skins-screen, .leaderboard-screen, .levels-screen, .editor-screen, .mode-select-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(5, 5, 8, 0.95);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            pointer-events: all;
+            transition: opacity 0.5s;
+            overflow-y: auto;
+        }
+        
+        .menu-screen.hidden, .shop-screen.hidden, .skins-screen.hidden, .leaderboard-screen.hidden, .levels-screen.hidden, .editor-screen.hidden, .mode-select-screen.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+        
+        .game-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 48px;
+            font-weight: 900;
+            text-align: center;
+            margin-bottom: 10px;
+            background: linear-gradient(135deg, #ff6b6b 0%, #feca57 50%, #48dbfb 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 60px rgba(255, 107, 107, 0.5);
+            animation: titleFloat 3s ease-in-out infinite;
+        }
+        
+        @keyframes titleFloat {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+        
+        .subtitle {
+            font-size: 16px;
+            color: rgba(255, 255, 255, 0.6);
+            margin-bottom: 30px;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+        }
+        
+        .btn {
+            background: linear-gradient(135deg, rgba(255, 107, 107, 0.2), rgba(254, 202, 87, 0.2));
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            color: white;
+            padding: 15px 40px;
+            font-size: 16px;
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 700;
+            cursor: pointer;
+            border-radius: 50px;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            position: relative;
+            overflow: hidden;
+            margin: 8px;
+            min-width: 250px;
+        }
+        
+        .btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 40px rgba(255, 107, 107, 0.5);
+            border-color: rgba(255, 255, 255, 0.8);
+        }
+        
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+            transition: left 0.5s;
+        }
+        
+        .btn:hover::before {
+            left: 100%;
+        }
+        
+        .btn-secondary {
+            background: linear-gradient(135deg, rgba(72, 219, 251, 0.2), rgba(162, 155, 254, 0.2));
+            border-color: rgba(72, 219, 251, 0.5);
+            font-size: 14px;
+            padding: 12px 30px;
+            min-width: 200px;
+        }
+        
+        .btn-secondary:hover {
+            box-shadow: 0 0 40px rgba(72, 219, 251, 0.5);
+        }
+        
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .btn-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin: 20px 0;
+        }
+        
+        .shop-grid, .skins-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            max-width: 900px;
+            margin: 20px 0;
+            max-height: 60vh;
+            overflow-y: auto;
+            padding: 20px;
+        }
+        
+        .shop-item, .skin-item {
+            background: rgba(255, 255, 255, 0.05);
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            padding: 20px;
+            text-align: center;
+            transition: all 0.3s;
+            position: relative;
+            overflow: hidden;
+            cursor: pointer;
+        }
+        
+        .shop-item:hover, .skin-item:hover {
+            border-color: rgba(255, 255, 255, 0.3);
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+        }
+        
+        .shop-item.owned, .skin-item.equipped {
+            border-color: #2ecc71;
+            background: rgba(46, 204, 113, 0.1);
+        }
+        
+        .shop-item.selected, .skin-item.selected {
+            border-color: #feca57;
+            box-shadow: 0 0 30px rgba(254, 202, 87, 0.3);
+        }
+        
+        .item-icon {
+            font-size: 40px;
+            margin-bottom: 10px;
+        }
+        
+        .item-name {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 14px;
+            margin-bottom: 5px;
+            color: #fff;
+        }
+        
+        .item-desc {
+            font-size: 11px;
+            color: rgba(255, 255, 255, 0.6);
+            margin-bottom: 10px;
+            min-height: 30px;
+        }
+        
+        .item-price {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 20px;
+            color: #feca57;
+            margin-bottom: 10px;
+        }
+        
+        .buy-btn, .equip-btn {
+            background: linear-gradient(135deg, #feca57, #ff6b6b);
+            border: none;
+            color: #000;
+            padding: 8px 20px;
+            font-family: 'Orbitron', sans-serif;
+            font-weight: bold;
+            cursor: pointer;
+            border-radius: 20px;
+            transition: all 0.3s;
+            font-size: 12px;
+        }
+        
+        .buy-btn:hover:not(:disabled), .equip-btn:hover {
+            transform: scale(1.1);
+            box-shadow: 0 0 20px rgba(254, 202, 87, 0.5);
+        }
+        
+        .buy-btn:disabled {
+            background: rgba(255, 255, 255, 0.2);
+            color: rgba(255, 255, 255, 0.5);
+            cursor: not-allowed;
+        }
+        
+        .shop-coins, .skins-coins {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.6);
+            padding: 15px 25px;
+            border-radius: 15px;
+            border: 2px solid #feca57;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 24px;
+            color: #feca57;
+        }
+        
+        .shop-title, .skins-title, .leaderboard-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 36px;
+            margin-bottom: 10px;
+            color: #fff;
+        }
+        
+        .leaderboard-table {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 20px;
+            padding: 20px;
+            min-width: 500px;
+            max-height: 50vh;
+            overflow-y: auto;
+        }
+        
+        .leaderboard-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 15px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            font-family: 'Orbitron', sans-serif;
+        }
+        
+        .leaderboard-row:first-child {
+            background: linear-gradient(90deg, rgba(255, 215, 0, 0.3), transparent);
+            border-radius: 10px;
+            color: #ffd700;
+        }
+        
+        .leaderboard-row:nth-child(2) {
+            background: linear-gradient(90deg, rgba(192, 192, 192, 0.2), transparent);
+            color: #c0c0c0;
+        }
+        
+        .leaderboard-row:nth-child(3) {
+            background: linear-gradient(90deg, rgba(205, 127, 50, 0.2), transparent);
+            color: #cd7f32;
+        }
+        
+        .rank {
+            font-weight: bold;
+            width: 50px;
+        }
+        
+        .name-input {
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 25px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 16px;
+            text-align: center;
+            margin-bottom: 20px;
+            outline: none;
+        }
+        
+        .name-input:focus {
+            border-color: #feca57;
+            box-shadow: 0 0 20px rgba(254, 202, 87, 0.3);
+        }
+        
+        .levels-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+            max-width: 800px;
+            margin: 20px 0;
+        }
+        
+        .level-card {
+            background: rgba(255, 255, 255, 0.05);
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            padding: 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .level-card:hover {
+            border-color: #feca57;
+            transform: scale(1.05);
+        }
+        
+        .level-card.locked {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        .level-card.completed {
+            border-color: #2ecc71;
+            background: rgba(46, 204, 113, 0.1);
+        }
+        
+        .level-number {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 24px;
+            margin-bottom: 5px;
+        }
+        
+        .level-stars {
+            color: #feca57;
+            font-size: 20px;
+        }
+        
+        .editor-container {
+            display: flex;
+            gap: 30px;
+            align-items: flex-start;
+            max-width: 1000px;
+        }
+        
+        .editor-canvas-container {
+            width: 600px;
+            height: 400px;
+            background: rgba(0, 0, 0, 0.5);
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            border-radius: 20px;
+            position: relative;
+            overflow: hidden;
+            cursor: crosshair;
+        }
+        
+        .editor-canvas {
+            width: 100%;
+            height: 100%;
+        }
+        
+        .editor-tools {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        
+        .tool-btn {
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            color: white;
+            padding: 15px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-family: 'Orbitron', sans-serif;
+        }
+        
+        .tool-btn:hover, .tool-btn.active {
+            border-color: #feca57;
+            background: rgba(254, 202, 87, 0.2);
+        }
+        
+        .game-over-screen, .victory-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(5, 5, 8, 0.95);
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            pointer-events: all;
+        }
+        
+        .game-over-screen.active, .victory-screen.active {
+            display: flex;
+        }
+        
+        .final-score {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 48px;
+            color: #ff6b6b;
+            margin: 20px 0;
+            text-shadow: 0 0 30px rgba(255, 107, 107, 0.8);
+        }
+        
+        .victory-score {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 48px;
+            color: #2ecc71;
+            margin: 20px 0;
+            text-shadow: 0 0 30px rgba(46, 204, 113, 0.8);
+        }
+        
+        .coins-earned {
+            font-size: 24px;
+            color: #feca57;
+            margin-bottom: 20px;
+        }
+        
+        .high-score {
+            font-size: 16px;
+            color: rgba(255, 255, 255, 0.5);
+            margin-bottom: 30px;
+        }
+        
+        .powerup-indicator {
+            position: absolute;
+            bottom: 100px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 15px;
+        }
+        
+        .powerup-badge {
+            background: rgba(0, 0, 0, 0.7);
+            border: 2px solid;
+            border-radius: 15px;
+            padding: 10px 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 14px;
+            animation: slideUp 0.5s ease;
+        }
+        
+        @keyframes slideUp {
+            from { transform: translateY(20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        
+        .shield-badge { border-color: #48dbfb; color: #48dbfb; }
+        .eclipse-badge { border-color: #ff6b6b; color: #ff6b6b; }
+        .speed-badge { border-color: #feca57; color: #feca57; }
+        
+        .vs-indicator {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-family: 'Orbitron', sans-serif;
+            font-size: 48px;
+            color: #ff6b6b;
+            text-shadow: 0 0 30px rgba(255, 107, 107, 0.8);
+            z-index: 50;
+        }
+        
+        .player-score {
+            position: absolute;
+            top: 20px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 24px;
+            padding: 10px 20px;
+            border-radius: 10px;
+            background: rgba(0, 0, 0, 0.6);
+        }
+        
+        .player1-score {
+            left: 20px;
+            color: #ff6b6b;
+            border: 2px solid #ff6b6b;
+        }
+        
+        .player2-score {
+            right: 20px;
+            color: #48dbfb;
+            border: 2px solid #48dbfb;
+        }
+        
+        .timer-display {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-family: 'Orbitron', sans-serif;
+            font-size: 36px;
+            color: #feca57;
+            text-shadow: 0 0 20px rgba(254, 202, 87, 0.5);
+        }
+        
+        .mode-badge {
+            position: absolute;
+            top: 80px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.6);
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+        
+        .particles {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            overflow: hidden;
+        }
+        
+        .particle {
+            position: absolute;
+            width: 2px;
+            height: 2px;
+            background: white;
+            border-radius: 50%;
+            opacity: 0.5;
+            animation: twinkle 3s infinite;
+        }
+        
+        @keyframes twinkle {
+            0%, 100% { opacity: 0.2; transform: scale(1); }
+            50% { opacity: 0.8; transform: scale(1.5); }
+        }
+        
+        .ai-difficulty {
+            display: flex;
+            gap: 10px;
+            margin: 20px 0;
+        }
+        
+        .difficulty-btn {
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            color: white;
+            padding: 10px 30px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-family: 'Orbitron', sans-serif;
+            transition: all 0.3s;
+        }
+        
+        .difficulty-btn:hover, .difficulty-btn.active {
+            border-color: #feca57;
+            background: rgba(254, 202, 87, 0.2);
+        }
+        
+        .skin-preview {
+            width: 60px;
+            height: 60px;
+            margin: 0 auto 10px;
+            border-radius: 50%;
+            position: relative;
+        }
+        
+        .skin-sun {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            position: absolute;
+            top: 5px;
+            left: 5px;
+        }
+        
+        .skin-moon {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            position: absolute;
+            bottom: 5px;
+            right: 5px;
+        }
+        
+        .notification {
+            position: absolute;
+            top: 100px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(46, 204, 113, 0.9);
+            color: white;
+            padding: 15px 30px;
+            border-radius: 25px;
+            font-family: 'Orbitron', sans-serif;
+            z-index: 200;
+            animation: fadeInOut 2s ease;
+        }
+        
+        @keyframes fadeInOut {
+            0% { opacity: 0; transform: translateX(-50%) translateY(-20px); }
+            20% { opacity: 1; transform: translateX(-50%) translateY(0); }
+            80% { opacity: 1; transform: translateX(-50%) translateY(0); }
+            100% { opacity: 0; transform: translateX(-50%) translateY(-20px); }
+        }
+    </style>
+</head>
+<body>
+    <canvas id="gameCanvas"></canvas>
+    
+    <div class="particles" id="particles"></div>
+    
+    <div class="ui-layer">
+        <div class="top-bar">
+            <div class="score-container">
+                <div class="score-label">Puntuación</div>
+                <div class="score-value" id="score">0</div>
+                <div class="coins-display">
+                    <div class="coin-icon"></div>
+                    <span id="coins">0</span>
+                </div>
+                <div class="combo-display" id="combo">✦ COMBO x2 ✦</div>
+                <div class="energy-bar">
+                    <div class="energy-fill" id="energy" style="width: 100%"></div>
+                </div>
+            </div>
+            <div class="controls-hint" id="controlsHint">
+                <div><span class="key">←</span> <span class="key">→</span> Acercar/Alejar</div>
+                <div style="margin-top:5px"><span class="key">↑</span> <span class="key">↓</span> Subir/Bajar</div>
+                <div style="margin-top:5px"><span class="key">SPACE</span> Separar/Juntar</div>
+            </div>
+        </div>
+        <div class="powerup-indicator" id="powerups"></div>
+        <div class="vs-indicator hidden" id="vsIndicator">VS</div>
+        <div class="player-score player1-score hidden" id="p1Score">J1: 0</div>
+        <div class="player-score player2-score hidden" id="p2Score">J2: 0</div>
+        <div class="timer-display hidden" id="timerDisplay">60</div>
+        <div class="mode-badge hidden" id="modeBadge">SUPERVIVENCIA</div>
+    </div>
+    
+    <!-- Menú Principal -->
+    <div class="menu-screen" id="menu">
+        <h1 class="game-title">ENTRELAZADOS<br>CÓSMICOS</h1>
+        <p class="subtitle">Perfect Edition</p>
+        <div class="btn-grid">
+            <button class="btn" onclick="showModeSelect()">🎮 Jugar</button>
+            <button class="btn btn-secondary" onclick="openShop()">🛒 Tienda</button>
+            <button class="btn btn-secondary" onclick="openSkins()">🎨 Skins</button>
+            <button class="btn btn-secondary" onclick="openLeaderboard()">🏆 Ranking</button>
+            <button class="btn btn-secondary" onclick="openLevels()">📊 Niveles</button>
+            <button class="btn btn-secondary" onclick="openEditor()">🛠️ Editor</button>
+        </div>
+    </div>
+    
+    <!-- Selector de Modo -->
+    <div class="mode-select-screen hidden" id="modeSelect">
+        <h2 class="shop-title">SELECCIONAR MODO</h2>
+        <button class="btn" onclick="startGame('classic')">🌟 Clásico (Infinito)</button>
+        <button class="btn" onclick="startGame('survival')">⚡ Supervivencia (1 vida)</button>
+        <button class="btn" onclick="startGame('timeattack')">⏱️ Contrarreloj (60s)</button>
+        <button class="btn" onclick="startGame('zen')">☯️ Zen (Sin daño)</button>
+        <button class="btn" onclick="showVSMenu()">👥 Multijugador</button>
+        <button class="btn btn-secondary" onclick="backToMenu()">← Volver</button>
+    </div>
+    
+    <!-- Menú VS -->
+    <div class="mode-select-screen hidden" id="vsMenu">
+        <h2 class="shop-title">MODO COMPETITIVO</h2>
+        <div class="ai-difficulty" id="aiDifficulty">
+            <button class="difficulty-btn active" onclick="setAIDifficulty('easy')">Fácil</button>
+            <button class="difficulty-btn" onclick="setAIDifficulty('medium')">Medio</button>
+            <button class="difficulty-btn" onclick="setAIDifficulty('hard')">Difícil</button>
+        </div>
+        <button class="btn" onclick="startAIGame()">🤖 VS Computadora</button>
+        <button class="btn" onclick="start2PGame()">👥 2 Jugadores Local</button>
+        <button class="btn btn-secondary" onclick="showModeSelect()">← Volver</button>
+    </div>
+    
+    <!-- Tienda de Power-ups -->
+    <div class="shop-screen hidden" id="shop">
+        <div class="shop-coins">
+            <div class="coin-icon"></div>
+            <span id="shopCoins">0</span>
+        </div>
+        <h2 class="shop-title">TIENDA CÓSMICA</h2>
+        <div class="shop-grid" id="shopGrid"></div>
+        <button class="btn btn-secondary" onclick="closeShop()">← Volver</button>
+    </div>
+    
+    <!-- Tienda de Skins -->
+    <div class="skins-screen hidden" id="skins">
+        <div class="skins-coins">
+            <div class="coin-icon"></div>
+            <span id="skinsCoins">0</span>
+        </div>
+        <h2 class="skins-title">TIENDA DE SKINS</h2>
+        <div class="skins-grid" id="skinsGrid"></div>
+        <button class="btn btn-secondary" onclick="closeSkins()">← Volver</button>
+    </div>
+    
+    <!-- Leaderboard -->
+    <div class="leaderboard-screen hidden" id="leaderboard">
+        <h2 class="leaderboard-title">🏆 RANKING CÓSMICO</h2>
+        <div class="leaderboard-table" id="leaderboardTable"></div>
+        <button class="btn btn-secondary" onclick="closeLeaderboard()">← Volver</button>
+    </div>
+    
+    <!-- Selector de Niveles -->
+    <div class="levels-screen hidden" id="levels">
+        <h2 class="shop-title">📊 MODO AVENTURA</h2>
+        <p style="color: rgba(255,255,255,0.6); margin-bottom: 20px;">Completa niveles para desbloquear más</p>
+        <div class="levels-grid" id="levelsGrid"></div>
+        <button class="btn btn-secondary" onclick="closeLevels()">← Volver</button>
+    </div>
+    
+    <!-- Editor de Niveles -->
+    <div class="editor-screen hidden" id="editor">
+        <h2 class="shop-title">🛠️ EDITOR DE NIVELES</h2>
+        <p style="color: rgba(255,255,255,0.6); margin-bottom: 10px;">Haz clic en el área para colocar objetos</p>
+        <div class="editor-container">
+            <div class="editor-canvas-container" id="editorContainer">
+                <canvas class="editor-canvas" id="editorCanvas" width="600" height="400"></canvas>
+            </div>
+            <div class="editor-tools">
+                <button class="tool-btn active" id="tool-obstacle" onclick="setTool('obstacle')">🟣 Obstáculo</button>
+                <button class="tool-btn" id="tool-coin" onclick="setTool('coin')">🪙 Moneda</button>
+                <button class="tool-btn" id="tool-special" onclick="setTool('special')">⭐ Especial</button>
+                <button class="tool-btn" id="tool-eraser" onclick="setTool('eraser')">🧹 Borrar</button>
+                <button class="btn" onclick="testLevel()" style="margin-top: 20px;">▶ Probar Nivel</button>
+                <button class="btn btn-secondary" onclick="saveCustomLevel()">💾 Guardar</button>
+                <button class="btn btn-secondary" onclick="clearEditor()">🗑️ Limpiar</button>
+                <button class="btn btn-secondary" onclick="closeEditor()">← Volver</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Game Over -->
+    <div class="game-over-screen" id="gameOver">
+        <h1 style="font-family: 'Orbitron'; font-size: 48px; margin-bottom: 20px;">COLAPSO CÓSMICO</h1>
+        <div class="final-score" id="finalScore">0</div>
+        <div class="coins-earned">+<span id="coinsEarned">0</span> 🪙</div>
+        <div class="high-score" id="highScore">Mejor: 0</div>
+        <input type="text" class="name-input" id="playerName" placeholder="Tu nombre" maxlength="10">
+        <button class="btn" onclick="submitScore()">Guardar Puntuación</button>
+        <button class="btn btn-secondary" onclick="restartGame()">Reintentar</button>
+        <button class="btn btn-secondary" onclick="gameOverToMenu()">Menú</button>
+    </div>
+    
+    <!-- Victoria -->
+    <div class="victory-screen" id="victory">
+        <h1 style="font-family: 'Orbitron'; font-size: 48px; margin-bottom: 20px;">¡VICTORIA CÓSMICA!</h1>
+        <div class="victory-score" id="victoryScore">0</div>
+        <div class="coins-earned">+<span id="victoryCoins">0</span> 🪙</div>
+        <div id="starsEarned" style="font-size: 30px; margin-bottom: 20px;">⭐⭐⭐</div>
+        <button class="btn" onclick="nextLevel()">Siguiente Nivel →</button>
+        <button class="btn btn-secondary" onclick="victoryToMenu()">Menú</button>
+    </div>
+
+    <script>
+        // ==================== SISTEMA DE DATOS ====================
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        function resize() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resize);
+        resize();
+        
+        // Datos guardados
+        let coins = parseInt(localStorage.getItem('cosmicCoins')) || 0;
+        let inventory = JSON.parse(localStorage.getItem('cosmicInventory')) || {};
+        let equippedSkin = localStorage.getItem('cosmicSkin') || 'default';
+        let unlockedSkins = JSON.parse(localStorage.getItem('cosmicSkins')) || ['default'];
+        let highScore = parseInt(localStorage.getItem('cosmicHighScore')) || 0;
+        let leaderboard = JSON.parse(localStorage.getItem('cosmicLeaderboard')) || [
+            {name: "COSMIC_KING", score: 5000, date: "2024-01-01"},
+            {name: "STAR_WALKER", score: 3500, date: "2024-01-01"},
+            {name: "NEBULA_RIDER", score: 2000, date: "2024-01-01"}
+        ];
+        let completedLevels = JSON.parse(localStorage.getItem('cosmicLevels')) || [];
+        let customLevels = JSON.parse(localStorage.getItem('cosmicCustomLevels')) || [];
+        let aiDifficulty = 'medium';
+        let currentTool = 'obstacle';
+        let editorObjects = [];
+        let sessionCoins = 0;
+        
+        // Definición de niveles predefinidos - MÁS FÁCILES Y PROGRESIVOS
+        const predefinedLevels = [
+            {id: 1, name: "Tutorial Cósmico", obstacles: 5, speed: 2, gap: 150},
+            {id: 2, name: "Primeros Pasos", obstacles: 8, speed: 2.5, gap: 140},
+            {id: 3, name: "Velocidad Ligera", obstacles: 10, speed: 3, gap: 130},
+            {id: 4, name: "Nebula Suave", obstacles: 12, speed: 3.5, gap: 120},
+            {id: 5, name: "Asteroide", obstacles: 15, speed: 4, gap: 110},
+            {id: 6, name: "Cometa", obstacles: 18, speed: 4.5, gap: 100},
+            {id: 7, name: "Pulsar", obstacles: 20, speed: 5, gap: 90},
+            {id: 8, name: "Agujero Negro", obstacles: 25, speed: 6, gap: 80}
+        ];
+        
+        // Definición de skins
+        const skins = {
+            default: {name: "Clásico", sun: '#ff6b6b', moon: '#48dbfb', price: 0, glow: '#ff4757'},
+            golden: {name: "Dorado", sun: '#ffd700', moon: '#ffed4e', price: 100, glow: '#ffa502'},
+            dark: {name: "Oscuro", sun: '#2c3e50', moon: '#34495e', price: 150, glow: '#7f8c8d'},
+            nature: {name: "Naturaleza", sun: '#2ecc71', moon: '#27ae60', price: 200, glow: '#1dd1a1'},
+            royal: {name: "Real", sun: '#9b59b6', moon: '#8e44ad', price: 250, glow: '#e056fd'},
+            fire: {name: "Ígneo", sun: '#e74c3c', moon: '#c0392b', price: 300, glow: '#ff6348'},
+            ice: {name: "Glacial", sun: '#00d2d3', moon: '#54a0ff', price: 300, glow: '#48dbfb'},
+            matrix: {name: "Matrix", sun: '#00ff00', moon: '#00cc00', price: 400, glow: '#00ff00'},
+            rainbow: {name: "Arcoíris", sun: '#ff6b6b', moon: '#feca57', price: 500, glow: '#ff9ff3', special: true},
+            void: {name: "Vacío", sun: '#000000', moon: '#ffffff', price: 666, glow: '#ffffff', special: true}
+        };
+        
+        // Items de tienda
+        const shopItems = {
+            health: {name: "Vida Extra", desc: "+20 energía al inicio", price: 20, icon: "❤️"},
+            shield: {name: "Escudo", desc: "Anula primer golpe", price: 30, icon: "🛡️"},
+            speed: {name: "Velocidad", desc: "Gira 50% más rápido", price: 50, icon: "⚡"},
+            magnet: {name: "Imán", desc: "Atrae monedas cercanas", price: 40, icon: "🧲"},
+            eclipse: {name: "Eclipse", desc: "Invencible 5s al inicio", price: 100, icon: "🔥"},
+            double: {name: "Doble Moneda", desc: "Monedas x2 esta partida", price: 75, icon: "💎"}
+        };
+        
+        // ==================== VARIABLES DE JUEGO ====================
+        let gameState = 'menu';
+        let gameMode = 'classic';
+        let currentLevel = 0;
+        let score = 0;
+        let combo = 0;
+        let energy = 100;
+        let gameSpeed = 3;
+        let frame = 0;
+        let difficulty = 1;
+        let timeRemaining = 60;
+        
+        // Power-ups
+        let activePowerups = {};
+        let shieldActive = false;
+        let eclipseActive = false;
+        let eclipseTimer = 0;
+        let magnetActive = false;
+        let doubleCoins = false;
+        
+        // Entidades - NUEVO SISTEMA DE FÍSICAS
+        const sun = {x: 0, y: 0, radius: 25, angle: 0};
+        const moon = {x: 0, y: 0, radius: 20, angle: Math.PI};
+        let centerX = canvas.width / 2;
+        let centerY = canvas.height / 2;
+        let orbitRadius = 80;
+        let orbitSpeed = 0.03;
+        let orbitAngle = 0;
+        let isSeparated = false;
+        let separationDistance = 0; // Distancia actual (con física suave)
+        let targetSeparation = 0; // Distancia objetivo
+        let verticalOffset = 0; // Desplazamiento vertical de ambos
+        
+        // VS Mode
+        let aiPlayer = null;
+        let player2 = null;
+        
+        let obstacles = [];
+        let collectibles = [];
+        let particles = [];
+        let stars = [];
+        
+        const keys = {};
+        let mouseX = centerX;
+        
+        // ==================== CONTROLES NUEVOS ====================
+        window.addEventListener('keydown', function(e) {
+            keys[e.code] = true;
+            
+            // SPACE: Separar/Juntar
+            if (e.code === 'Space' && !['menu', 'shop', 'skins', 'leaderboard', 'levels', 'editor'].includes(gameState)) {
+                e.preventDefault();
+                isSeparated = !isSeparated;
+                targetSeparation = isSeparated ? 120 : 0; // Distancia fija predefinida
+            }
+            
+            // Player 2 (VS Mode)
+            if (gameState === 'vs2p' && player2) {
+                if (e.code === 'KeyW') {
+                    player2.separated = !player2.separated;
+                    player2.targetSep = player2.separated ? 120 : 0;
+                }
+                if (e.code === 'KeyA') player2.centerX -= 10;
+                if (e.code === 'KeyD') player2.centerX += 10;
+                if (e.code === 'KeyS') player2.centerY += 10;
+                if (e.code === 'KeyQ') player2.centerY -= 10;
+            }
+        });
+        
+        window.addEventListener('keyup', function(e) {
+            keys[e.code] = false;
+        });
+        
+        window.addEventListener('mousemove', function(e) {
+            mouseX = e.clientX;
+        });
+        
+        // Inicializar estrellas
+        for (let i = 0; i < 100; i++) {
+            stars.push({
+                x: Math.random() * canvas.width,
+                y: Math.random() * canvas.height,
+                size: Math.random() * 2,
+                speed: Math.random() * 0.5 + 0.1
+            });
+        }
+        
+        // ==================== CLASES ====================
+        class Particle {
+            constructor(x, y, color, speed, life) {
+                this.x = x;
+                this.y = y;
+                this.vx = (Math.random() - 0.5) * speed;
+                this.vy = (Math.random() - 0.5) * speed;
+                this.color = color;
+                this.life = life;
+                this.maxLife = life;
+                this.size = Math.random() * 3 + 1;
+            }
+            
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+                this.life--;
+                this.size *= 0.98;
+            }
+            
+            draw() {
+                const alpha = this.life / this.maxLife;
+                ctx.save();
+                ctx.globalAlpha = alpha;
+                ctx.fillStyle = this.color;
+                ctx.shadowBlur = 10;
+                ctx.shadowColor = this.color;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+        
+        class Obstacle {
+            constructor(x, y, type, levelGap) {
+                this.width = 50; // Ancho fijo más justo
+                this.gap = levelGap || Math.max(80, 150 - difficulty * 10); // Hueco generoso
+                
+                // Altura ajustada para ser pasable
+                if (type === 'dual') {
+                    this.height = (canvas.height - this.gap) / 2;
+                } else {
+                    this.height = Math.random() * 100 + 80; // Altura razonable
+                }
+                
+                this.x = x || canvas.width + this.width;
+                this.type = type || this.selectType();
+                
+                if (y !== undefined && y !== null) {
+                    this.y = y;
+                } else if (this.type === 'single') {
+                    // Posición aleatoria pero con margen seguro
+                    const margin = 100;
+                    this.y = Math.random() * (canvas.height - this.height - margin * 2) + margin;
+                } else if (this.type === 'dual') {
+                    this.y = canvas.height / 2 - this.gap / 2;
+                } else {
+                    this.y = Math.random() * (canvas.height - 300) + 150;
+                }
+                
+                this.passed = false;
+                this.color = 'hsl(' + (Math.random() * 60 + 300) + ', 70%, 50%)';
+            }
+            
+            selectType() {
+                // Tipos más fáciles al principio
+                const rand = Math.random();
+                if (difficulty < 3) {
+                    return rand > 0.7 ? 'dual' : 'single';
+                } else {
+                    if (rand > 0.6) return 'dual';
+                    if (rand > 0.3) return 'single';
+                    return 'gate';
+                }
+            }
+            
+            update() {
+                this.x -= gameSpeed;
+            }
+            
+            draw() {
+                ctx.save();
+                if (eclipseActive) ctx.globalAlpha = 0.3;
+                
+                ctx.fillStyle = this.color;
+                ctx.shadowBlur = 20;
+                ctx.shadowColor = this.color;
+                
+                if (this.type === 'single') {
+                    ctx.fillRect(this.x, this.y, this.width, this.height);
+                } else if (this.type === 'dual') {
+                    ctx.fillRect(this.x, 0, this.width, this.y);
+                    ctx.fillRect(this.x, this.y + this.gap, this.width, canvas.height - this.y - this.gap);
+                } else {
+                    // Gate: dos barras pequeñas con hueco grande en medio
+                    ctx.fillRect(this.x, this.y - 100, this.width, 60);
+                    ctx.fillRect(this.x, this.y + 40, this.width, 60);
+                }
+                
+                ctx.strokeStyle = 'rgba(255,255,255,0.3)';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(this.x, this.y, this.width, this.height || 100);
+                ctx.restore();
+            }
+            
+            checkCollision(entity) {
+                if (eclipseActive) return false;
+                
+                if (this.type === 'single') {
+                    return entity.x + entity.radius > this.x && 
+                           entity.x - entity.radius < this.x + this.width &&
+                           entity.y + entity.radius > this.y && 
+                           entity.y - entity.radius < this.y + this.height;
+                } else if (this.type === 'dual') {
+                    const top = entity.x + entity.radius > this.x && 
+                               entity.x - entity.radius < this.x + this.width &&
+                               entity.y - entity.radius < this.y;
+                    const bottom = entity.x + entity.radius > this.x && 
+                                  entity.x - entity.radius < this.x + this.width &&
+                                  entity.y + entity.radius > this.y + this.gap;
+                    return top || bottom;
+                } else if (this.type === 'gate') {
+                    const top = entity.x + entity.radius > this.x && 
+                               entity.x - entity.radius < this.x + this.width &&
+                               entity.y - entity.radius < this.y - 40 &&
+                               entity.y + entity.radius > this.y - 100;
+                    const bottom = entity.x + entity.radius > this.x && 
+                                  entity.x - entity.radius < this.x + this.width &&
+                                  entity.y + entity.radius > this.y + 40 &&
+                                  entity.y - entity.radius < this.y + 100;
+                    return top || bottom;
+                }
+                return false;
+            }
+        }
+        
+        class Collectible {
+            constructor(x, y, type) {
+                this.x = x !== undefined && x !== null ? x : canvas.width + 50;
+                this.y = y !== undefined && y !== null ? y : Math.random() * (canvas.height - 100) + 50;
+                this.radius = 15;
+                this.type = type || (Math.random() > 0.8 ? 'special' : 'normal');
+                this.collected = false;
+                this.angle = 0;
+            }
+            
+            update() {
+                this.x -= gameSpeed;
+                this.angle += 0.05;
+                
+                // Imán
+                if (magnetActive && !this.collected) {
+                    const dx = centerX - this.x;
+                    const dy = (centerY + verticalOffset) - this.y;
+                    const dist = Math.hypot(dx, dy);
+                    if (dist < 200) {
+                        this.x += dx * 0.05;
+                        this.y += dy * 0.05;
+                    }
+                }
+            }
+            
+            draw() {
+                if (this.collected) return;
+                
+                ctx.save();
+                ctx.translate(this.x, this.y);
+                ctx.rotate(this.angle);
+                
+                if (this.type === 'special') {
+                    ctx.fillStyle = '#feca57';
+                    ctx.shadowBlur = 30;
+                    ctx.shadowColor = '#feca57';
+                    
+                    ctx.beginPath();
+                    for (let i = 0; i < 5; i++) {
+                        ctx.lineTo(Math.cos((18 + i * 72) * Math.PI / 180) * this.radius,
+                                  -Math.sin((18 + i * 72) * Math.PI / 180) * this.radius);
+                        ctx.lineTo(Math.cos((54 + i * 72) * Math.PI / 180) * (this.radius / 2),
+                                  -Math.sin((54 + i * 72) * Math.PI / 180) * (this.radius / 2));
+                    }
+                    ctx.closePath();
+                    ctx.fill();
+                } else {
+                    ctx.strokeStyle = '#a29bfe';
+                    ctx.lineWidth = 3;
+                    ctx.shadowBlur = 15;
+                    ctx.shadowColor = '#a29bfe';
+                    ctx.beginPath();
+                    ctx.arc(0, 0, this.radius, 0, Math.PI * 2);
+                    ctx.stroke();
+                    
+                    ctx.fillStyle = '#a29bfe';
+                    ctx.beginPath();
+                    ctx.arc(this.radius * Math.cos(this.angle * 2), 
+                           this.radius * Math.sin(this.angle * 2), 5, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                
+                ctx.restore();
+            }
+        }
+        
+        // ==================== FUNCIONES DE JUEGO ====================
+        function createExplosion(x, y, color, count) {
+            count = count || 20;
+            for (let i = 0; i < count; i++) {
+                particles.push(new Particle(x, y, color, 8, 30 + Math.random() * 20));
+            }
+        }
+        
+        function updateEntities() {
+            // ← → : Acercar/Alejar (cambiar separación objetivo)
+            if (keys['ArrowLeft']) {
+                targetSeparation = Math.max(0, targetSeparation - 5);
+                isSeparated = targetSeparation > 10;
+            }
+            if (keys['ArrowRight']) {
+                targetSeparation = Math.min(200, targetSeparation + 5);
+                isSeparated = true;
+            }
+            
+            // ↑ ↓ : Mover ambos arriba/abajo
+            if (keys['ArrowUp']) verticalOffset -= 8;
+            if (keys['ArrowDown']) verticalOffset += 8;
+            
+            // Limitar offset vertical
+            verticalOffset = Math.max(-200, Math.min(200, verticalOffset));
+            
+            // Mouse mueve el centro horizontal
+            centerX += (mouseX - centerX) * 0.05;
+            centerX = Math.max(100, Math.min(canvas.width - 100, centerX));
+            
+            // Física suave para la separación (interpolación)
+            separationDistance += (targetSeparation - separationDistance) * 0.1;
+            
+            // Si la separación es muy pequeña, considerarlos juntos
+            if (separationDistance < 5) {
+                separationDistance = 0;
+                isSeparated = false;
+            }
+            
+            let currentOrbitSpeed = orbitSpeed;
+            if (activePowerups.speed) currentOrbitSpeed *= 1.5;
+            
+            orbitAngle += currentOrbitSpeed;
+            
+            // Calcular posiciones con offset vertical
+            const baseY = centerY + verticalOffset;
+            const baseRadius = orbitRadius + separationDistance;
+            
+            sun.x = centerX + Math.cos(orbitAngle) * baseRadius;
+            sun.y = baseY + Math.sin(orbitAngle) * baseRadius * 0.3;
+            moon.x = centerX + Math.cos(orbitAngle + Math.PI) * baseRadius;
+            moon.y = baseY + Math.sin(orbitAngle + Math.PI) * baseRadius * 0.3;
+        }
+        
+        function getSkinColors() {
+            const skin = skins[equippedSkin] || skins.default;
+            return {
+                sun: skin.sun,
+                moon: skin.moon,
+                sunGlow: skin.glow,
+                moonGlow: skin.special ? skin.glow : '#0abde3'
+            };
+        }
+        
+        function drawEntities() {
+            const colors = getSkinColors();
+            const baseY = centerY + verticalOffset;
+            
+            // Línea de conexión
+            if (separationDistance > 10 && !eclipseActive) {
+                ctx.save();
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
+                ctx.lineWidth = 2;
+                ctx.setLineDash([5, 5]);
+                ctx.beginPath();
+                ctx.moveTo(sun.x, sun.y);
+                ctx.lineTo(moon.x, moon.y);
+                ctx.stroke();
+                ctx.restore();
+            }
+            
+            // Aura de eclipse
+            if (eclipseActive) {
+                ctx.save();
+                const gradient = ctx.createRadialGradient(centerX, baseY, 0, centerX, baseY, 200);
+                gradient.addColorStop(0, 'rgba(255, 107, 107, 0.8)');
+                gradient.addColorStop(0.5, 'rgba(254, 202, 87, 0.6)');
+                gradient.addColorStop(1, 'rgba(72, 219, 251, 0.4)');
+                ctx.fillStyle = gradient;
+                ctx.beginPath();
+                ctx.arc(centerX, baseY, 200, 0, Math.PI * 2);
+                ctx.fill();
+                
+                ctx.shadowBlur = 50;
+                ctx.shadowColor = '#ff6b6b';
+                ctx.strokeStyle = '#fff';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.arc(centerX, baseY, 180, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.restore();
+            } else {
+                // Aura normal
+                ctx.save();
+                const gradient = ctx.createRadialGradient(centerX, baseY, 0, centerX, baseY, orbitRadius * 2);
+                gradient.addColorStop(0, 'rgba(255, 107, 107, 0.3)');
+                gradient.addColorStop(0.5, 'rgba(254, 202, 87, 0.2)');
+                gradient.addColorStop(1, 'rgba(72, 219, 251, 0.1)');
+                ctx.fillStyle = gradient;
+                ctx.beginPath();
+                ctx.arc(centerX, baseY, orbitRadius * 2, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+            
+            // Sol
+            ctx.save();
+            ctx.shadowBlur = eclipseActive ? 50 : 30;
+            ctx.shadowColor = eclipseActive ? '#ff4757' : colors.sunGlow;
+            ctx.fillStyle = eclipseActive ? '#ff4757' : colors.sun;
+            ctx.beginPath();
+            ctx.arc(sun.x, sun.y, eclipseActive ? sun.radius * 1.3 : sun.radius, 0, Math.PI * 2);
+            ctx.fill();
+            
+            if (!eclipseActive && equippedSkin === 'matrix') {
+                ctx.fillStyle = '#000';
+                ctx.font = '10px monospace';
+                ctx.fillText('01', sun.x - 6, sun.y + 3);
+            }
+            ctx.restore();
+            
+            // Luna
+            ctx.save();
+            ctx.shadowBlur = eclipseActive ? 50 : 30;
+            ctx.shadowColor = eclipseActive ? '#0abde3' : colors.moonGlow;
+            ctx.fillStyle = eclipseActive ? '#0abde3' : colors.moon;
+            ctx.beginPath();
+            ctx.arc(moon.x, moon.y, eclipseActive ? moon.radius * 1.3 : moon.radius, 0, Math.PI * 2);
+            ctx.fill();
+            
+            if (!eclipseActive && equippedSkin === 'default') {
+                ctx.fillStyle = 'rgba(0,0,0,0.3)';
+                ctx.beginPath();
+                ctx.arc(moon.x - 5, moon.y - 3, 4, 0, Math.PI * 2);
+                ctx.arc(moon.x + 6, moon.y + 4, 3, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.restore();
+        }
+        
+        function spawnObstacles() {
+            if (gameMode === 'level') {
+                // En modo nivel, los obstáculos se generan al inicio, no aquí
+                return;
+            }
+            
+            const spawnRate = Math.max(90, 150 - difficulty * 8); // Más tiempo entre obstáculos
+            if (frame % spawnRate === 0) {
+                obstacles.push(new Obstacle());
+            }
+            
+            if (frame % 100 === 0) {
+                collectibles.push(new Collectible());
+            }
+        }
+        
+        function checkCollisions() {
+            for (let i = 0; i < obstacles.length; i++) {
+                const obs = obstacles[i];
+                if (obs.checkCollision(sun) || obs.checkCollision(moon)) {
+                    if (shieldActive) {
+                        shieldActive = false;
+                        createExplosion((sun.x + moon.x) / 2, (sun.y + moon.y) / 2, '#48dbfb', 30);
+                        updatePowerupUI();
+                        continue;
+                    }
+                    
+                    if (gameMode === 'survival') {
+                        gameOver();
+                        return;
+                    }
+                    
+                    if (gameMode !== 'zen') {
+                        energy -= 20;
+                        createExplosion((sun.x + moon.x) / 2, (sun.y + moon.y) / 2, '#ff6b6b', 30);
+                        combo = 0;
+                        updateUI();
+                        
+                        if (energy <= 0) {
+                            gameOver();
+                            return;
+                        }
+                    }
+                }
+                
+                if (!obs.passed && obs.x + obs.width < centerX) {
+                    obs.passed = true;
+                    score += 100;
+                    combo++;
+                    if (gameMode !== 'zen') {
+                        energy = Math.min(100, energy + 5);
+                    }
+                    updateUI();
+                }
+            }
+            
+            for (let i = 0; i < collectibles.length; i++) {
+                const col = collectibles[i];
+                if (!col.collected) {
+                    const d1 = Math.hypot(sun.x - col.x, sun.y - col.y);
+                    const d2 = Math.hypot(moon.x - col.x, moon.y - col.y);
+                    
+                    if (d1 < sun.radius + col.radius || d2 < moon.radius + col.radius) {
+                        col.collected = true;
+                        
+                        let coinValue = col.type === 'special' ? 10 : 5;
+                        if (doubleCoins) coinValue *= 2;
+                        
+                        coins += coinValue;
+                        sessionCoins += coinValue;
+                        localStorage.setItem('cosmicCoins', coins);
+                        
+                        score += (col.type === 'special' ? 500 : 100) * (1 + combo * 0.1);
+                        energy = Math.min(100, energy + 10);
+                        createExplosion(col.x, col.y, col.type === 'special' ? '#feca57' : '#a29bfe', 15);
+                        updateUI();
+                    }
+                }
+            }
+        }
+        
+        function updateUI() {
+            document.getElementById('score').textContent = Math.floor(score);
+            document.getElementById('energy').style.width = (energy / (gameMode === 'zen' ? 999 : 100) * 100) + '%';
+            document.getElementById('coins').textContent = coins;
+            
+            const comboEl = document.getElementById('combo');
+            if (combo > 2) {
+                comboEl.textContent = '✦ COMBO x' + combo + ' ✦';
+                comboEl.classList.add('active');
+            } else {
+                comboEl.classList.remove('active');
+            }
+        }
+        
+        function updatePowerupUI() {
+            const container = document.getElementById('powerups');
+            container.innerHTML = '';
+            
+            if (shieldActive) {
+                const badge = document.createElement('div');
+                badge.className = 'powerup-badge shield-badge';
+                badge.innerHTML = '🛡️ Escudo';
+                container.appendChild(badge);
+            }
+            
+            if (eclipseActive) {
+                const badge = document.createElement('div');
+                badge.className = 'powerup-badge eclipse-badge';
+                badge.innerHTML = '🔥 Eclipse (' + Math.ceil(eclipseTimer / 60) + 's)';
+                container.appendChild(badge);
+            }
+            
+            if (magnetActive) {
+                const badge = document.createElement('div');
+                badge.className = 'powerup-badge speed-badge';
+                badge.innerHTML = '🧲 Imán';
+                container.appendChild(badge);
+            }
+        }
+        
+        function drawBackground() {
+            ctx.fillStyle = 'white';
+            for (let i = 0; i < stars.length; i++) {
+                const star = stars[i];
+                star.x -= star.speed * (gameSpeed / 3);
+                if (star.x < 0) star.x = canvas.width;
+                
+                ctx.globalAlpha = Math.random() * 0.5 + 0.3;
+                ctx.beginPath();
+                ctx.arc(star.x, star.y, star.size, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.globalAlpha = 1;
+        }
+        
+        function gameLoop() {
+            if (!['playing', 'level', 'vsai', 'vs2p'].includes(gameState)) return;
+            
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // Timer modes
+            if ((gameMode === 'timeattack' || gameState === 'vs2p') && frame % 60 === 0) {
+                timeRemaining--;
+                document.getElementById('timerDisplay').textContent = timeRemaining;
+                if (timeRemaining <= 0) {
+                    if (gameState === 'vs2p') endVSGame();
+                    else gameOver();
+                    return;
+                }
+            }
+            
+            // Eclipse
+            if (eclipseActive) {
+                eclipseTimer--;
+                if (eclipseTimer <= 0) {
+                    eclipseActive = false;
+                    updatePowerupUI();
+                } else if (eclipseTimer % 60 === 0) updatePowerupUI();
+            }
+            
+            drawBackground();
+            updateEntities();
+            spawnObstacles();
+            
+            // Actualizar y filtrar obstáculos
+            const newObstacles = [];
+            for (let i = 0; i < obstacles.length; i++) {
+                const obs = obstacles[i];
+                obs.update();
+                obs.draw();
+                if (obs.x + obs.width > -100) newObstacles.push(obs);
+            }
+            obstacles = newObstacles;
+            
+            // Actualizar y filtrar coleccionables
+            const newCollectibles = [];
+            for (let i = 0; i < collectibles.length; i++) {
+                const col = collectibles[i];
+                col.update();
+                col.draw();
+                if (col.x > -50 && !col.collected) newCollectibles.push(col);
+            }
+            collectibles = newCollectibles;
+            
+            checkCollisions();
+            
+            // Actualizar partículas
+            const newParticles = [];
+            for (let i = 0; i < particles.length; i++) {
+                const p = particles[i];
+                p.update();
+                p.draw();
+                if (p.life > 0) newParticles.push(p);
+            }
+            particles = newParticles;
+            
+            drawEntities();
+            
+            // VS Mode
+            if (gameState === 'vsai' && aiPlayer) updateAI();
+            if (gameState === 'vs2p' && player2) drawPlayer2();
+            
+            // Level completion
+            if (gameMode === 'level' && obstacles.length === 0 && frame > 100) {
+                levelComplete();
+                return;
+            }
+            
+            frame++;
+            if (frame % 600 === 0 && gameMode !== 'level') {
+                difficulty++;
+                gameSpeed = Math.min(6, gameSpeed + 0.15); // Máximo más bajo
+            }
+            
+            requestAnimationFrame(gameLoop);
+        }
+        
+        // ==================== VS MODE ====================
+        function showVSMenu() {
+            document.getElementById('modeSelect').classList.add('hidden');
+            document.getElementById('vsMenu').classList.remove('hidden');
+        }
+        
+        function setAIDifficulty(diff) {
+            aiDifficulty = diff;
+            const buttons = document.querySelectorAll('.difficulty-btn');
+            for (let i = 0; i < buttons.length; i++) {
+                buttons[i].classList.remove('active');
+            }
+            event.target.classList.add('active');
+        }
+        
+        function startAIGame() {
+            document.getElementById('vsMenu').classList.add('hidden');
+            gameState = 'vsai';
+            gameMode = 'vs';
+            resetGame();
+            
+            aiPlayer = {
+                centerX: canvas.width / 2,
+                centerY: canvas.height / 2 + 200,
+                orbitAngle: 0,
+                isSeparated: false,
+                score: 0,
+                reactionTime: aiDifficulty === 'easy' ? 40 : aiDifficulty === 'medium' ? 25 : 15
+            };
+            
+            document.getElementById('vsIndicator').classList.remove('hidden');
+            document.getElementById('p1Score').classList.remove('hidden');
+            document.getElementById('p2Score').classList.remove('hidden');
+            document.getElementById('p2Score').textContent = 'IA: 0';
+            document.getElementById('controlsHint').innerHTML = '<div>Tú (Arriba) vs IA (Abajo)</div><div><span class="key">←</span><span class="key">→</span> Separar <span class="key">↑</span><span class="key">↓</span> Mover</div>';
+            
+            gameLoop();
+        }
+        
+        function start2PGame() {
+            document.getElementById('vsMenu').classList.add('hidden');
+            gameState = 'vs2p';
+            gameMode = 'vs';
+            resetGame();
+            
+            player2 = {
+                centerX: canvas.width / 2,
+                centerY: canvas.height / 2 + 200,
+                orbitAngle: 0,
+                isSeparated: false,
+                separated: false,
+                targetSep: 0,
+                score: 0
+            };
+            
+            timeRemaining = 60;
+            document.getElementById('vsIndicator').classList.remove('hidden');
+            document.getElementById('p1Score').classList.remove('hidden');
+            document.getElementById('p2Score').classList.remove('hidden');
+            document.getElementById('timerDisplay').classList.remove('hidden');
+            document.getElementById('controlsHint').innerHTML = '<div>J1: <span class="key">←→</span><span class="key">↑↓</span> | J2: <span class="key">A</span><span class="key">D</span><span class="key">Q</span><span class="key">S</span> <span class="key">W</span></div>';
+            
+            gameLoop();
+        }
+        
+        function updateAI() {
+            // IA simple que evita obstáculos
+            let nearest = null;
+            for (let i = 0; i < obstacles.length; i++) {
+                const obs = obstacles[i];
+                if (obs.x > aiPlayer.centerX - 100 && obs.x < aiPlayer.centerX + 300) {
+                    nearest = obs;
+                    break;
+                }
+            }
+            
+            if (nearest && frame % aiPlayer.reactionTime === 0) {
+                if (nearest.type === 'single') {
+                    // Moverse hacia el lado opuesto al obstáculo
+                    if (nearest.y < aiPlayer.centerY) aiPlayer.centerX += 8;
+                    else aiPlayer.centerX -= 8;
+                } else {
+                    // Para dual, juntarse o separarse según el hueco
+                    aiPlayer.isSeparated = !aiPlayer.isSeparated;
+                }
+            }
+            
+            // Mantener IA en pantalla
+            aiPlayer.centerX = Math.max(100, Math.min(canvas.width - 100, aiPlayer.centerX));
+            
+            // Dibujar IA
+            const baseRadius = 80 + (aiPlayer.isSeparated ? 120 : 0);
+            const sunX = aiPlayer.centerX + Math.cos(aiPlayer.orbitAngle) * baseRadius;
+            const sunY = aiPlayer.centerY + Math.sin(aiPlayer.orbitAngle) * baseRadius * 0.3;
+            const moonX = aiPlayer.centerX + Math.cos(aiPlayer.orbitAngle + Math.PI) * baseRadius;
+            const moonY = aiPlayer.centerY + Math.sin(aiPlayer.orbitAngle + Math.PI) * baseRadius * 0.3;
+            
+            ctx.save();
+            ctx.fillStyle = '#e74c3c';
+            ctx.shadowBlur = 20;
+            ctx.shadowColor = '#e74c3c';
+            ctx.beginPath();
+            ctx.arc(sunX, sunY, 20, 0, Math.PI * 2);
+            ctx.fill();
+            
+            ctx.fillStyle = '#3498db';
+            ctx.shadowColor = '#3498db';
+            ctx.beginPath();
+            ctx.arc(moonX, moonY, 15, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+            
+            aiPlayer.orbitAngle += 0.03;
+            aiPlayer.score += 0.1;
+            
+            document.getElementById('p1Score').textContent = 'J1: ' + Math.floor(score);
+            document.getElementById('p2Score').textContent = 'IA: ' + Math.floor(aiPlayer.score);
+        }
+        
+        function drawPlayer2() {
+            // Aplicar física suave a P2 también
+            player2.targetSep = player2.separated ? 120 : 0;
+            // (Simplificado para el ejemplo)
+            
+            const baseRadius = 80 + (player2.separated ? 120 : 0);
+            const sunX = player2.centerX + Math.cos(player2.orbitAngle) * baseRadius;
+            const sunY = player2.centerY + Math.sin(player2.orbitAngle) * baseRadius * 0.3;
+            const moonX = player2.centerX + Math.cos(player2.orbitAngle + Math.PI) * baseRadius;
+            const moonY = player2.centerY + Math.sin(player2.orbitAngle + Math.PI) * baseRadius * 0.3;
+            
+            ctx.save();
+            ctx.fillStyle = '#9b59b6';
+            ctx.shadowBlur = 20;
+            ctx.shadowColor = '#9b59b6';
+            ctx.beginPath();
+            ctx.arc(sunX, sunY, 20, 0, Math.PI * 2);
+            ctx.fill();
+            
+            ctx.fillStyle = '#1abc9c';
+            ctx.shadowColor = '#1abc9c';
+            ctx.beginPath();
+            ctx.arc(moonX, moonY, 15, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+            
+            player2.orbitAngle += 0.03;
+            
+            document.getElementById('p1Score').textContent = 'J1: ' + Math.floor(score);
+            document.getElementById('p2Score').textContent = 'J2: ' + Math.floor(player2.score);
+        }
+        
+        function endVSGame() {
+            gameState = 'gameover';
+            const p1Win = score > player2.score;
+            document.getElementById('finalScore').textContent = p1Win ? '¡J1 GANA!' : '¡J2 GANA!';
+            document.getElementById('finalScore').style.color = p1Win ? '#ff6b6b' : '#9b59b6';
+            document.getElementById('coinsEarned').style.display = 'none';
+            document.getElementById('gameOver').classList.add('active');
+        }
+        
+        // ==================== NIVELES ====================
+        function openLevels() {
+            document.getElementById('menu').classList.add('hidden');
+            document.getElementById('levels').classList.remove('hidden');
+            renderLevels();
+        }
+        
+        function renderLevels() {
+            const grid = document.getElementById('levelsGrid');
+            grid.innerHTML = '';
+            
+            for (let i = 0; i < predefinedLevels.length; i++) {
+                const level = predefinedLevels[i];
+                const card = document.createElement('div');
+                
+                let isLocked = true;
+                if (level.id === 1) isLocked = false;
+                for (let j = 0; j < completedLevels.length; j++) {
+                    if (completedLevels[j] === level.required) isLocked = false;
+                }
+                
+                let isCompleted = false;
+                for (let j = 0; j < completedLevels.length; j++) {
+                    if (completedLevels[j] === level.id) isCompleted = true;
+                }
+                
+                card.className = 'level-card';
+                if (isLocked) card.classList.add('locked');
+                if (isCompleted) card.classList.add('completed');
+                
+                let starsHtml = '';
+                if (isCompleted) starsHtml = '⭐⭐⭐';
+                else if (isLocked) starsHtml = '🔒';
+                
+                card.innerHTML = '<div class="level-number">' + level.id + '</div><div style="font-size: 12px; margin-bottom: 5px;">' + level.name + '</div><div class="level-stars">' + starsHtml + '</div>';
+                
+                if (!isLocked) {
+                    card.onclick = function() { startLevel(level.id); };
+                }
+                
+                grid.appendChild(card);
+            }
+        }
+        
+        function startLevel(levelId) {
+            document.getElementById('levels').classList.add('hidden');
+            currentLevel = levelId;
+            gameMode = 'level';
+            gameState = 'level';
+            resetGame();
+            
+            const level = predefinedLevels[levelId - 1];
+            gameSpeed = level.speed;
+            
+            // Generar obstáculos del nivel con gap apropiado
+            for (let i = 0; i < level.obstacles; i++) {
+                setTimeout(function() {
+                    const type = Math.random() > 0.6 ? 'dual' : 'single';
+                    obstacles.push(new Obstacle(canvas.width + 300 + i * 400, null, type, level.gap));
+                }, i * 200);
+            }
+            
+            // Añadir monedas
+            for (let i = 0; i < level.obstacles; i++) {
+                setTimeout(function() {
+                    collectibles.push(new Collectible(canvas.width + 500 + i * 400));
+                }, i * 200 + 100);
+            }
+            
+            document.getElementById('modeBadge').textContent = 'NIVEL ' + levelId;
+            document.getElementById('modeBadge').classList.remove('hidden');
+            
+            gameLoop();
+        }
+        
+        function levelComplete() {
+            gameState = 'victory';
+            
+            let alreadyCompleted = false;
+            for (let i = 0; i < completedLevels.length; i++) {
+                if (completedLevels[i] === currentLevel) alreadyCompleted = true;
+            }
+            
+            if (!alreadyCompleted) {
+                completedLevels.push(currentLevel);
+                localStorage.setItem('cosmicLevels', JSON.stringify(completedLevels));
+            }
+            
+            const stars = energy > 80 ? 3 : energy > 40 ? 2 : 1;
+            const bonus = stars * 50;
+            coins += bonus;
+            sessionCoins += bonus;
+            localStorage.setItem('cosmicCoins', coins);
+            
+            document.getElementById('victoryScore').textContent = Math.floor(score);
+            document.getElementById('victoryCoins').textContent = sessionCoins + bonus;
+            document.getElementById('starsEarned').textContent = '⭐'.repeat(stars);
+            document.getElementById('victory').classList.add('active');
+        }
+        
+        function nextLevel() {
+            document.getElementById('victory').classList.add('hidden');
+            if (currentLevel < predefinedLevels.length) {
+                startLevel(currentLevel + 1);
+            } else {
+                victoryToMenu();
+            }
+        }
+        
+        // ==================== EDITOR ARREGLADO ====================
+        let editorCtx = null;
+        
+        function openEditor() {
+            document.getElementById('menu').classList.add('hidden');
+            document.getElementById('editor').classList.remove('hidden');
+            gameState = 'editor';
+            editorObjects = [];
+            
+            // Inicializar canvas del editor
+            const editorCanvas = document.getElementById('editorCanvas');
+            editorCtx = editorCanvas.getContext('2d');
+            renderEditor();
+            
+            // Añadir evento de click
+            editorCanvas.onclick = function(e) {
+                const rect = editorCanvas.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                handleEditorClick(x, y);
+            };
+        }
+        
+        function renderEditor() {
+            if (!editorCtx) return;
+            
+            const editorCanvas = document.getElementById('editorCanvas');
+            editorCtx.fillStyle = '#0a0a0f';
+            editorCtx.fillRect(0, 0, editorCanvas.width, editorCanvas.height);
+            
+            // Dibujar grid
+            editorCtx.strokeStyle = 'rgba(255,255,255,0.05)';
+            editorCtx.lineWidth = 1;
+            for (let i = 0; i < editorCanvas.width; i += 50) {
+                editorCtx.beginPath();
+                editorCtx.moveTo(i, 0);
+                editorCtx.lineTo(i, editorCanvas.height);
+                editorCtx.stroke();
+            }
+            for (let i = 0; i < editorCanvas.height; i += 50) {
+                editorCtx.beginPath();
+                editorCtx.moveTo(0, i);
+                editorCtx.lineTo(editorCanvas.width, i);
+                editorCtx.stroke();
+            }
+            
+            // Dibujar objetos
+            for (let i = 0; i < editorObjects.length; i++) {
+                const obj = editorObjects[i];
+                
+                if (obj.type === 'obstacle') {
+                    editorCtx.fillStyle = '#9b59b6';
+                    editorCtx.shadowBlur = 10;
+                    editorCtx.shadowColor = '#9b59b6';
+                    editorCtx.fillRect(obj.x - 25, obj.y - 50, 50, 100);
+                } else if (obj.type === 'coin') {
+                    editorCtx.fillStyle = '#feca57';
+                    editorCtx.shadowBlur = 10;
+                    editorCtx.shadowColor = '#feca57';
+                    editorCtx.beginPath();
+                    editorCtx.arc(obj.x, obj.y, 10, 0, Math.PI * 2);
+                    editorCtx.fill();
+                } else if (obj.type === 'special') {
+                    editorCtx.fillStyle = '#ff6b6b';
+                    editorCtx.shadowBlur = 10;
+                    editorCtx.shadowColor = '#ff6b6b';
+                    // Dibujar estrella simple
+                    editorCtx.beginPath();
+                    for (let j = 0; j < 5; j++) {
+                        const angle = (j * 72 - 18) * Math.PI / 180;
+                        const x = obj.x + Math.cos(angle) * 12;
+                        const y = obj.y + Math.sin(angle) * 12;
+                        if (j === 0) editorCtx.moveTo(x, y);
+                        else editorCtx.lineTo(x, y);
+                        
+                        const angle2 = ((j * 72 + 36) - 18) * Math.PI / 180;
+                        const x2 = obj.x + Math.cos(angle2) * 6;
+                        const y2 = obj.y + Math.sin(angle2) * 6;
+                        editorCtx.lineTo(x2, y2);
+                    }
+                    editorCtx.closePath();
+                    editorCtx.fill();
+                }
+            }
+            
+            editorCtx.shadowBlur = 0;
+        }
+        
+        function setTool(tool) {
+            currentTool = tool;
+            const buttons = document.querySelectorAll('.tool-btn');
+            for (let i = 0; i < buttons.length; i++) {
+                buttons[i].classList.remove('active');
+            }
+            document.getElementById('tool-' + tool).classList.add('active');
+        }
+        
+        function handleEditorClick(x, y) {
+            if (currentTool === 'eraser') {
+                // Borrar objetos cercanos
+                const newObjects = [];
+                for (let i = 0; i < editorObjects.length; i++) {
+                    const obj = editorObjects[i];
+                    const dist = Math.hypot(obj.x - x, obj.y - y);
+                    if (dist > 40) newObjects.push(obj);
+                }
+                editorObjects = newObjects;
+            } else {
+                // Añadir objeto nuevo
+                editorObjects.push({
+                    x: x,
+                    y: y,
+                    type: currentTool
+                });
+            }
+            renderEditor();
+        }
+        
+        function testLevel() {
+            if (editorObjects.length === 0) {
+                showNotification('¡Coloca al menos un objeto!');
+                return;
+            }
+            
+            document.getElementById('editor').classList.add('hidden');
+            gameMode = 'custom';
+            gameState = 'playing';
+            resetGame();
+            
+            // Convertir objetos del editor a obstáculos/coleccionables
+            for (let i = 0; i < editorObjects.length; i++) {
+                const obj = editorObjects[i];
+                if (obj.type === 'obstacle') {
+                    obstacles.push(new Obstacle(obj.x + 100, obj.y));
+                } else {
+                    collectibles.push(new Collectible(obj.x + 100, obj.y, obj.type === 'special' ? 'special' : 'normal'));
+                }
+            }
+            
+            gameLoop();
+        }
+        
+        function saveCustomLevel() {
+            if (editorObjects.length > 0) {
+                const levelData = JSON.stringify(editorObjects);
+                customLevels.push(levelData);
+                localStorage.setItem('cosmicCustomLevels', JSON.stringify(customLevels));
+                showNotification('¡Nivel guardado!');
+            } else {
+                showNotification('¡No hay nada que guardar!');
+            }
+        }
+        
+        function clearEditor() {
+            editorObjects = [];
+            renderEditor();
+        }
+        
+        function closeEditor() {
+            document.getElementById('editor').classList.add('hidden');
+            document.getElementById('menu').classList.remove('hidden');
+            gameState = 'menu';
+            editorCtx = null;
+        }
+        
+        function showNotification(text) {
+            const notif = document.createElement('div');
+            notif.className = 'notification';
+            notif.textContent = text;
+            document.body.appendChild(notif);
+            setTimeout(function() {
+                notif.remove();
+            }, 2000);
+        }
+        
+        // ==================== INICIALIZACIÓN DE JUEGO ====================
+        function showModeSelect() {
+            document.getElementById('menu').classList.add('hidden');
+            document.getElementById('modeSelect').classList.remove('hidden');
+        }
+        
+        function startGame(mode) {
+            document.getElementById('modeSelect').classList.add('hidden');
+            gameMode = mode;
+            gameState = 'playing';
+            resetGame();
+            
+            // Configurar modo
+            if (mode === 'survival') {
+                energy = 100;
+                document.getElementById('modeBadge').textContent = 'SUPERVIVENCIA';
+            } else if (mode === 'timeattack') {
+                timeRemaining = 60;
+                document.getElementById('timerDisplay').classList.remove('hidden');
+                document.getElementById('modeBadge').textContent = 'CONTRARRELOJ';
+            } else if (mode === 'zen') {
+                energy = 999;
+                document.getElementById('modeBadge').textContent = 'ZEN';
+            } else {
+                document.getElementById('modeBadge').textContent = 'CLÁSICO';
+            }
+            
+            document.getElementById('modeBadge').classList.remove('hidden');
+            
+            // Aplicar power-ups
+            applyPowerups();
+            
+            gameLoop();
+        }
+        
+        function resetGame() {
+            score = 0;
+            sessionCoins = 0;
+            combo = 0;
+            energy = 100;
+            gameSpeed = 3;
+            frame = 0;
+            difficulty = 1;
+            obstacles = [];
+            collectibles = [];
+            particles = [];
+            centerX = canvas.width / 2;
+            centerY = canvas.height / 2;
+            isSeparated = false;
+            targetSeparation = 0;
+            separationDistance = 0;
+            verticalOffset = 0;
+            
+            activePowerups = {};
+            shieldActive = false;
+            eclipseActive = false;
+            magnetActive = false;
+            doubleCoins = false;
+        }
+        
+        function applyPowerups() {
+            if (inventory.health > 0) {
+                energy = 120;
+                inventory.health--;
+            }
+            if (inventory.shield > 0) {
+                shieldActive = true;
+                inventory.shield--;
+            }
+            if (inventory.speed > 0) {
+                activePowerups.speed = true;
+                inventory.speed--;
+            }
+            if (inventory.magnet > 0) {
+                magnetActive = true;
+                inventory.magnet--;
+            }
+            if (inventory.eclipse > 0) {
+                eclipseActive = true;
+                eclipseTimer = 300;
+                inventory.eclipse--;
+            }
+            if (inventory.double > 0) {
+                doubleCoins = true;
+                inventory.double--;
+            }
+            
+            localStorage.setItem('cosmicInventory', JSON.stringify(inventory));
+            updatePowerupUI();
+        }
+        
+        function gameOver() {
+            gameState = 'gameover';
+            
+            if (score > highScore && gameMode === 'classic') {
+                highScore = Math.floor(score);
+                localStorage.setItem('cosmicHighScore', highScore);
+            }
+            
+            document.getElementById('finalScore').textContent = Math.floor(score);
+            document.getElementById('coinsEarned').textContent = sessionCoins;
+            document.getElementById('highScore').textContent = 'Mejor: ' + highScore;
+            document.getElementById('coinsEarned').style.display = 'block';
+            document.getElementById('gameOver').classList.add('active');
+            
+            // Reset VS UI
+            document.getElementById('vsIndicator').classList.add('hidden');
+            document.getElementById('p1Score').classList.add('hidden');
+            document.getElementById('p2Score').classList.add('hidden');
+            document.getElementById('timerDisplay').classList.add('hidden');
+            document.getElementById('modeBadge').classList.add('hidden');
+            document.getElementById('controlsHint').innerHTML = '<div><span class="key">←</span> <span class="key">→</span> Acercar/Alejar</div><div style="margin-top:5px"><span class="key">↑</span> <span class="key">↓</span> Subir/Bajar</div><div style="margin-top:5px"><span class="key">SPACE</span> Separar/Juntar</div>';
+        }
+        
+        function submitScore() {
+            const nameInput = document.getElementById('playerName');
+            const name = nameInput.value || 'ANÓNIMO';
+            leaderboard.push({
+                name: name.toUpperCase(),
+                score: Math.floor(score),
+                date: new Date().toLocaleDateString()
+            });
+            
+            // Ordenar y mantener top 10
+            leaderboard.sort(function(a, b) { return b.score - a.score; });
+            leaderboard = leaderboard.slice(0, 10);
+            localStorage.setItem('cosmicLeaderboard', JSON.stringify(leaderboard));
+            restartGame();
+        }
+        
+        function restartGame() {
+            document.getElementById('gameOver').classList.remove('active');
+            document.getElementById('victory').classList.add('hidden');
+            startGame(gameMode);
+        }
+        
+        function backToMenu() {
+            document.getElementById('modeSelect').classList.add('hidden');
+            document.getElementById('vsMenu').classList.add('hidden');
+            document.getElementById('menu').classList.remove('hidden');
+            gameState = 'menu';
+        }
+        
+        function gameOverToMenu() {
+            document.getElementById('gameOver').classList.remove('active');
+            document.getElementById('victory').classList.add('hidden');
+            document.getElementById('menu').classList.remove('hidden');
+            gameState = 'menu';
+        }
+        
+        function victoryToMenu() {
+            document.getElementById('victory').classList.add('hidden');
+            document.getElementById('menu').classList.remove('hidden');
+            gameState = 'menu';
+        }
+        
+        // ==================== TIENDA ARREGLADA ====================
+        function openShop() {
+            document.getElementById('menu').classList.add('hidden');
+            document.getElementById('shop').classList.remove('hidden');
+            renderShop();
+        }
+        
+        function renderShop() {
+            document.getElementById('shopCoins').textContent = coins;
+            const grid = document.getElementById('shopGrid');
+            grid.innerHTML = '';
+            
+            const items = ['health', 'shield', 'speed', 'magnet', 'eclipse', 'double'];
+            
+            for (let i = 0; i < items.length; i++) {
+                const key = items[i];
+                const item = shopItems[key];
+                const count = inventory[key] || 0;
+                
+                const div = document.createElement('div');
+                div.className = 'shop-item';
+                if (count > 0) div.classList.add('owned');
+                
+                const canAfford = coins >= item.price;
+                
+                div.innerHTML = 
+                    '<div class="item-icon">' + item.icon + '</div>' +
+                    '<div class="item-name">' + item.name + '</div>' +
+                    '<div class="item-desc">' + item.desc + '</div>' +
+                    '<div class="item-price">' + item.price + ' 🪙</div>' +
+                    '<button class="buy-btn" ' + (count > 0 ? '' : (canAfford ? '' : 'disabled')) + '>' + 
+                    (count > 0 ? 'Tienes ' + count : 'Comprar') + 
+                    '</button>';
+                
+                // Añadir evento de compra
+                const btn = div.querySelector('.buy-btn');
+                if (count === 0 && canAfford) {
+                    btn.onclick = function() { purchaseItem(key, item.price); };
+                }
+                
+                grid.appendChild(div);
+            }
+        }
+        
+        function purchaseItem(key, price) {
+            if (coins >= price) {
+                coins -= price;
+                inventory[key] = (inventory[key] || 0) + 1;
+                localStorage.setItem('cosmicCoins', coins);
+                localStorage.setItem('cosmicInventory', JSON.stringify(inventory));
+                renderShop();
+                updateUI();
+                createExplosion(window.innerWidth / 2, window.innerHeight / 2, '#feca57', 30);
+                showNotification('¡Comprado!');
+            }
+        }
+        
+        function closeShop() {
+            document.getElementById('shop').classList.add('hidden');
+            document.getElementById('menu').classList.remove('hidden');
+        }
+        
+        // ==================== SKINS ARREGLADAS ====================
+        function openSkins() {
+            document.getElementById('menu').classList.add('hidden');
+            document.getElementById('skins').classList.remove('hidden');
+            renderSkins();
+        }
+        
+        function renderSkins() {
+            document.getElementById('skinsCoins').textContent = coins;
+            const grid = document.getElementById('skinsGrid');
+            grid.innerHTML = '';
+            
+            const skinKeys = Object.keys(skins);
+            
+            for (let i = 0; i < skinKeys.length; i++) {
+                const key = skinKeys[i];
+                const skin = skins[key];
+                
+                // Verificar si está desbloqueado
+                let owned = false;
+                for (let j = 0; j < unlockedSkins.length; j++) {
+                    if (unlockedSkins[j] === key) {
+                        owned = true;
+                        break;
+                    }
+                }
+                
+                const equipped = equippedSkin === key;
+                
+                const div = document.createElement('div');
+                div.className = 'skin-item';
+                if (equipped) div.classList.add('equipped');
+                
+                let buttonHtml = '';
+                if (!owned) {
+                    const canAfford = coins >= skin.price;
+                    buttonHtml = '<button class="buy-btn" ' + (canAfford ? '' : 'disabled') + '>Comprar</button>';
+                } else if (!equipped) {
+                    buttonHtml = '<button class="equip-btn">Equipar</button>';
+                } else {
+                    buttonHtml = '<div style="color: #2ecc71; font-weight: bold;">EQUIPADO</div>';
+                }
+                
+                div.innerHTML = 
+                    '<div class="skin-preview">' +
+                        '<div class="skin-sun" style="background: ' + skin.sun + '; box-shadow: 0 0 10px ' + skin.glow + '"></div>' +
+                        '<div class="skin-moon" style="background: ' + skin.moon + '; box-shadow: 0 0 10px ' + skin.moon + '"></div>' +
+                    '</div>' +
+                    '<div class="item-name">' + skin.name + '</div>' +
+                    '<div class="item-price">' + (owned ? (equipped ? 'EQUIPADO' : 'DESBLOQUEADO') : skin.price + ' 🪙') + '</div>' +
+                    buttonHtml;
+                
+                // Añadir eventos
+                if (!owned) {
+                    const btn = div.querySelector('.buy-btn');
+                    if (coins >= skin.price) {
+                        btn.onclick = function() { purchaseSkin(key, skin.price); };
+                    }
+                } else if (!equipped) {
+                    const btn = div.querySelector('.equip-btn');
+                    btn.onclick = function() { equipSkin(key); };
+                }
+                
+                grid.appendChild(div);
+            }
+        }
+        
+        function purchaseSkin(key, price) {
+            if (coins >= price) {
+                coins -= price;
+                unlockedSkins.push(key);
+                localStorage.setItem('cosmicCoins', coins);
+                localStorage.setItem('cosmicSkins', JSON.stringify(unlockedSkins));
+                renderSkins();
+                showNotification('¡Skin desbloqueada!');
+            }
+        }
+        
+        function equipSkin(key) {
+            equippedSkin = key;
+            localStorage.setItem('cosmicSkin', key);
+            renderSkins();
+            showNotification('¡Skin equipada!');
+        }
+        
+        function closeSkins() {
+            document.getElementById('skins').classList.add('hidden');
+            document.getElementById('menu').classList.remove('hidden');
+        }
+        
+        // ==================== LEADERBOARD ====================
+        function openLeaderboard() {
+            document.getElementById('menu').classList.add('hidden');
+            document.getElementById('leaderboard').classList.remove('hidden');
+            renderLeaderboard();
+        }
+        
+        function closeLeaderboard() {
+            document.getElementById('leaderboard').classList.add('hidden');
+            document.getElementById('menu').classList.remove('hidden');
+        }
+        
+        function renderLeaderboard() {
+            const table = document.getElementById('leaderboardTable');
+            table.innerHTML = '';
+            
+            for (let i = 0; i < leaderboard.length; i++) {
+                const entry = leaderboard[i];
+                const row = document.createElement('div');
+                row.className = 'leaderboard-row';
+                row.innerHTML = 
+                    '<span class="rank">#' + (i + 1) + '</span>' +
+                    '<span>' + entry.name + '</span>' +
+                    '<span>' + entry.score + '</span>' +
+                    '<span style="font-size: 12px; opacity: 0.5;">' + entry.date + '</span>';
+                table.appendChild(row);
+            }
+        }
+        
+        function closeLevels() {
+            document.getElementById('levels').classList.add('hidden');
+            document.getElementById('menu').classList.remove('hidden');
+        }
+        
+        // ==================== INICIALIZACIÓN ====================
+        updateUI();
+        
+        const particlesContainer = document.getElementById('particles');
+        for (let i = 0; i < 50; i++) {
+            const p = document.createElement('div');
+            p.className = 'particle';
+            p.style.left = Math.random() * 100 + '%';
+            p.style.top = Math.random() * 100 + '%';
+            p.style.animationDelay = Math.random() * 3 + 's';
+            particlesContainer.appendChild(p);
+        }
+    </script>
+</body>
+</html>
